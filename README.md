@@ -1,113 +1,94 @@
-# API REST - Agência de Viagens
+# 🌍 API de Viagens - Spring Boot
 
-API RESTful desenvolvida com Spring Boot para gerenciar destinos de viagem.
-
----
+API REST completa para gerenciamento de destinos turísticos com autenticação e autorização.
 
 ## Tecnologias
 
-- Java 17
-- Spring Boot 3.2.0
-- Maven
-- Lombok
+- **Java 17**
+- **Spring Boot 3.2.0**
+- **Spring Security** + JWT
+- **Spring Data JPA**
+- **PostgreSQL**
+- **Flyway** (Migrations)
+- **Maven**
 
----
+## Funcionalidades
 
-## Como Executar
+✅ Autenticação com JWT  
+✅ Controle de acesso por perfis (ADMIN e USER)  
+✅ CRUD completo de destinos turísticos  
+✅ Buscas avançadas (nome, localização, preço)  
+✅ Validações de dados  
+✅ Migrações automáticas de banco de dados  
 
-1. Clone o repositório
-2. Execute: `mvn spring-boot:run`
-3. Acesse: http://localhost:8080/api/destinos
+## Pré-requisitos
 
----
+- JDK 17+
+- Maven 3.9+
+- PostgreSQL 14+
+- Git
 
-## Testando a API
+## Instalação
 
-### Usando Postman:
-- Baixe o Postman em https://www.postman.com/downloads/
+### 1. Clonar o repositório
 
-#### 1. Listar Todos os Destinos
-
-- **Método:** GET
-- **URL:** `http://localhost:8080/api/destinos`
-- **Resposta esperada:** Lista com 5 destinos iniciais
-
-#### 2. Cadastrar Novo Destino
-
-- **Método:** POST
-- **URL:** `http://localhost:8080/api/destinos`
-- **Headers:** `Content-Type: application/json`
-- **Body (raw JSON):**
-
-```json
-{
-  "nome": "Londres",
-  "localizacao": "Inglaterra",
-  "descricao": "Capital do Reino Unido",
-  "precoBase": 5500.0
-}
+```bash
+git clone https://github.com/eduardoltonon/api-agencia-viagens-spring-data-JPA.git
 ```
 
-#### 3. Pesquisar Destinos
+### 2. Configurar o banco de dados
 
-- **Método:** GET
-- **URL:** `http://localhost:8080/api/destinos/pesquisar?termo=Brasil`
+Crie o banco no PostgreSQL:
 
-#### 4. Buscar Destino por ID
-
-- **Método:** GET
-- **URL:** `http://localhost:8080/api/destinos/1`
-
-#### 5. Avaliar Destino
-
-- **Método:** PATCH
-- **URL:** `http://localhost:8080/api/destinos/1/avaliar`
-- **Headers:** `Content-Type: application/json`
-- **Body (raw JSON):**
-
-```json
-{
-  "nota": 9.5
-}
+```sql
+CREATE DATABASE api_viagens_db;
 ```
 
-#### 6. Atualizar Destino
+### 3. Configurar application.properties
 
-- **Método:** PUT
-- **URL:** `http://localhost:8080/api/destinos/1`
-- **Headers:** `Content-Type: application/json`
-- **Body (raw JSON):**
+Edite `src/main/resources/application.properties` com suas credenciais:
 
-```json
-{
-  "nome": "Paris",
-  "localizacao": "França",
-  "descricao": "Cidade Luz atualizada",
-  "precoBase": 5200.0
-}
+```properties
+spring.datasource.username=seu_usuario
+spring.datasource.password=sua_senha
 ```
 
-#### 7. Excluir Destino
+### 4. Executar a aplicação
 
-- **Método:** DELETE
-- **URL:** `http://localhost:8080/api/destinos/1`
+```bash
+mvn spring-boot:run
+```
 
----
+A API estará disponível em: `http://localhost:8080`
 
-## Endpoints
+## Usuários Padrão
 
-- POST /api/destinos - Cadastrar destino
-- GET /api/destinos - Listar todos
-- GET /api/destinos/pesquisar?termo=Paris - Pesquisar
-- GET /api/destinos/{id} - Buscar por ID
-- PATCH /api/destinos/{id}/avaliar - Avaliar destino
-- PUT /api/destinos/{id} - Atualizar destino
-- DELETE /api/destinos/{id} - Excluir destino
+Após executar as migrations, os seguintes usuários estarão disponíveis:
 
----
+| Username | Senha    | Role      |
+|----------|----------|-----------|
+| admin    | admin123 | ROLE_ADMIN|
+| usuario  | user123  | ROLE_USER |
 
-## Autor
+## Endpoints da API
 
-Eduardo Luciano Tonon - UNISENAI - Análise e Desenvolvimento de Sistemas
+### Autenticação
 
----
+| Método | Endpoint          | Descrição       | Autenticação |
+|--------|-------------------|-----------------|--------------|
+| POST   | /api/auth/signin  | Login           | Não          |
+| POST   | /api/auth/signup  | Registrar       | Não          |
+
+### Destinos
+
+| Método | Endpoint                     ' | Descrição                  | Role         |
+|--------|-------------------------------|----------------------------|--------------|
+| GET    | /api/destinos                 | Listar todos               | USER, ADMIN  |
+| GET    | /api/destinos/{id}            | Buscar por ID              | USER, ADMIN  |
+| POST   | /api/destinos                 | Criar destino              | ADMIN        |
+| PUT    | /api/destinos/{id}            | Atualizar destino          | ADMIN        |
+| DELETE | /api/destinos/{id}            | Deletar destino            | ADMIN        |
+| GET    | /api/destinos/buscar/nome     | Buscar por nome            | USER, ADMIN  |
+| GET    | /api/destinos/buscar/localizacao | Buscar por localização  | USER, ADMIN  |
+| GET    | /api/destinos/buscar/preco    | Buscar por faixa de preço  | USER, ADMIN  |
+| GET    | /api/destinos/ordenados/preco | Listar ordenado por preço  | USER, ADMIN  |

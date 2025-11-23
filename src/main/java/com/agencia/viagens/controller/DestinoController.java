@@ -1,115 +1,100 @@
 package com.agencia.viagens.controller;
 
 import com.agencia.viagens.model.Destino;
-import com.agencia.viagens.service.DestinoService;
+import com.agencia.viagens.repository.DestinoRepository;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 
+@CrossOrigin(origins = "*", maxAge = 3600)
 @RestController
 @RequestMapping("/api/destinos")
 public class DestinoController {
 
     @Autowired
-    private DestinoService service;
+    private DestinoRepository destinoRepository;
 
-    /**
-     * Endpoint 1: Cadastrar novo destino
-     * POST /api/destinos
-     */
-    @PostMapping
-    public ResponseEntity<Destino> cadastrarDestino(@RequestBody Destino destino) {
-        try {
-            Destino novoDestino = service.cadastrarDestino(destino);
-            return ResponseEntity.status(HttpStatus.CREATED).body(novoDestino);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        }
-    }
-
-    /**
-     * Endpoint 2: Listar todos os destinos
-     * GET /api/destinos
-     */
     @GetMapping
-    public ResponseEntity<List<Destino>> listarDestinos() {
-        List<Destino> destinos = service.listarTodos();
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<List<Destino>> listarTodos() {
+        List<Destino> destinos = destinoRepository.findAll();
         return ResponseEntity.ok(destinos);
     }
 
-    /**
-     * Endpoint 3: Pesquisar destinos por nome ou localização
-     * GET /api/destinos/pesquisar?termo=Paris
-     */
-    @GetMapping("/pesquisar")
-    public ResponseEntity<List<Destino>> pesquisarDestinos(@RequestParam(required = false) String termo) {
-        List<Destino> destinos = service.pesquisarDestinos(termo);
-        return ResponseEntity.ok(destinos);
-    }
-
-    /**
-     * Endpoint 4: Visualizar informações detalhadas de um destino
-     * GET /api/destinos/{id}
-     */
     @GetMapping("/{id}")
-    public ResponseEntity<Destino> buscarDestinoPorId(@PathVariable Long id) {
-        return service.buscarPorId(id)
-                .map(ResponseEntity::ok)
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<Destino> buscarPorId(@PathVariable Long id) {
+        Optional<Destino> destino = destinoRepository.findById(id);
+        return destino.map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    /**
-     * Endpoint 5: Avaliar destino (PATCH)
-     * PATCH /api/destinos/{id}/avaliar
-     * Body: { "nota": 8.5 }
-     */
-    @PatchMapping("/{id}/avaliar")
-    public ResponseEntity<Destino> avaliarDestino(@PathVariable Long id, @RequestBody Map<String, Double> body) {
-        try {
-            Double nota = body.get("nota");
-            if (nota == null) {
-                return ResponseEntity.badRequest().build();
-            }
-            Destino destino = service.avaliarDestino(id, nota);
-            return ResponseEntity.ok(destino);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
+    @GetMapping("/buscar/nome/{nome}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<List<Destino>> buscarPorNome(@PathVariable String nome) {
+        List<Destino> destinos = destinoRepository.findByNomeContainingIgnoreCase(nome);
+        return ResponseEntity.ok(destinos);
     }
 
-    /**
-     * Atualizar destino completo (PUT)
-     * PUT /api/destinos/{id}
-     */
+    @GetMapping("/buscar/localizacao/{localizacao}")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<List<Destino>> buscarPorLocalizacao(@PathVariable String localizacao) {
+        List<Destino> destinos = destinoRepository.findByLocalizacaoContainingIgnoreCase(localizacao);
+        return ResponseEntity.ok(destinos);
+    }
+
+    @GetMapping("/buscar/preco")
+    @PreAuthorize("hasAnyRole('USER', 'ADMIN')")
+    public ResponseEntity<List<Destino>> buscarPorFaixaPreco(
+            @RequestParam BigDecimal min,
+            @RequestParam BigDecimal max) {
+        List<Destino> destinos = destinoRepository.findByPrecoMedioBetween(min, max);
+        return ResponseEntity.ok(destinos);
+    }
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Destino> criar(@Valid @RequestBody Destino destino) {
+        Destino novoDestino = destinoRepository.save(destino);
+        return ResponseEntity.status(HttpStatus.CREATED).body(novoDestino);
+    }
+
     @PutMapping("/{id}")
-    public ResponseEntity<Destino> atualizarDestino(@PathVariable Long id, @RequestBody Destino destino) {
-        try {
-            Destino destinoAtualizado = service.atualizarDestino(id, destino);
-            return ResponseEntity.ok(destinoAtualizado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().build();
-        } catch (RuntimeException e) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Destino> atualizar(@PathVariable Long id, @Valid @RequestBody Destino destinoAtualizado) {
+        Optional<Destino> destinoExistente = destinoRepository.findById(id);
+
+        if (destinoExistente.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
+
+        Destino destino = destinoExistente.get();
+        destino.setNome(destinoAtualizado.getNome());
+        destino.setLocalizacao(destinoAtualizado.getLocalizacao());
+        destino.setDescricao(destinoAtualizado.getDescricao());
+        destino.setPrecoMedio(destinoAtualizado.getPrecoMedio());
+
+        Destino destinoSalvo = destinoRepository.save(destino);
+        return ResponseEntity.ok(destinoSalvo);
     }
 
-    /**
-     * Endpoint 6: Excluir destino
-     * DELETE /api/destinos/{id}
-     */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluirDestino(@PathVariable Long id) {
-        try {
-            service.excluirDestino(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deletar(@PathVariable Long id) {
+        Optional<Destino> destino = destinoRepository.findById(id);
+
+        if (destino.isEmpty()) {
             return ResponseEntity.notFound().build();
         }
+
+        destinoRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
